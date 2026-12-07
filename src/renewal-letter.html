@@ -47,7 +47,7 @@ function ltReadBook(buf){
   const AO=n=>XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:null,blankrows:true});
   const T=v=>v==null?"":String(v).replace(/\s+/g,"");
   const names=wb.SheetNames;
-  const findClient=A=>{ for(let r=0;r<Math.min(A.length,30);r++) for(const v of (A[r]||[])){ const t=String(v??""); if(/貴中|귀중|귀하/.test(t)){ const c=t.replace(/\s*(貴中|귀중|귀하)\s*/g,"").trim(); if(c) return c; } } return ""; };
+  const findClient=A=>{ for(let r=0;r<Math.min(A.length,30);r++) for(const v of (A[r]||[])){ const t=String(v??""); if(/貴中|귀중|귀하/.test(t)){ const c=recvName(t.replace(/\s*(貴中|귀중|귀하)\s*/g,"").trim()); if(c) return c; } } return ""; };
   let book=null;
   for(const n of names){
     if(/당해년|익년|_stec/.test(n)) continue;
@@ -237,7 +237,7 @@ function ltData(o){
       sumNote: x.sep1||x.sep0 ? `부대비용(별도) ${ltK(x.sep0)} → ${ltK(x.sep1)}` : ""};
   });
   const names=sites.map(s=>s.name);
-  const client=o.client||(A.st.__lt&&A.st.__lt.client)||A.st.meta.client||"";
+  const client=o.client||(A.st.__lt&&A.st.__lt.client)||recvName(A.st.meta)||"";
   const multi=sites.length>1;
   const target = multi ? `${client} (${names.map(n=>n.replace(client,"").trim()||n).join(", ")})` : client;
   const incTxt = `${svc} ${ltIncTxt(tot)} 반영` + (multi ? ` (${sites.map(s=>`${s.name.replace(client,"").trim()||s.name} ${s.rateTxt}`).join(", ")})` : "");
@@ -456,7 +456,7 @@ function openLetter(base){
           <label>문서번호<input class="inp" id="lt_no" value="${d[0]}-${d[1]}${d[2]}"></label>
           <label>시행일<input class="inp" id="lt_date" type="date" value="${today()}"></label>
           <label>참조<input class="inp" id="lt_ref" value="재계약 담당"></label>
-          <label class="w2">수신 (고객사)<input class="inp" id="lt_client" value="${esc((base.__lt&&base.__lt.client)||base.meta.client||"")}"></label>
+          <label class="w2">수신 (고객사)<input class="inp" id="lt_client" value="${esc((base.__lt&&base.__lt.client)||recvName(base.meta)||"")}"></label>
           <label class="w2">제목 <small>(비우면 자동: ${base.meta.year}년도 ○○ 용역 재계약 갱신 협조의 件)</small><input class="inp" id="lt_title" value=""></label>
           <label>회사 대표전화<input class="inp" id="lt_tel" value="${isBest?"051-897-5280":""}" placeholder="051-000-0000"></label>
           <label>머리글 전화·팩스 줄<input class="inp" id="lt_telline" value="${isBest?"[TEL : 051)897-5280 / FAX : 051)897-5284]":""}"></label>

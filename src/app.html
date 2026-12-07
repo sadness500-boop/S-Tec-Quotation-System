@@ -896,7 +896,7 @@ aside.rail{gap:14px}
 <script>try{var _t=localStorage.getItem("stec_theme");if(_t==="light"||_t==="dark")document.documentElement.setAttribute("data-theme",_t)}catch(e){}</script>
 <header class="topbar">
   <button type="button" class="logo-fig" id="logoHome" title="메인화면으로" aria-label="메인화면으로"><img src="__APPICON__" alt="S-Tec 견적 시스템 앱 아이콘"></button>
-  <div class="brand" title="에스텍 그룹 용역인력 견적시스템"><b>S-Tec-Quotation-System</b><span class="ver">Ver 8.3</span></div>
+  <div class="brand" title="에스텍 그룹 용역인력 견적시스템"><b>S-Tec-Quotation-System</b><span class="ver">Ver 8.4</span></div>
   <div class="sp"><div class="gstrip" id="gstrip" aria-hidden="true"></div></div>
   <div class="tb-home home-only" id="tbHome"></div>
   <div class="tb-actions">
@@ -1447,7 +1447,7 @@ function squarePhoto(file){ return new Promise((ok,fail)=>{ const fr=new FileRea
   fr.readAsDataURL(file); }); }
 /* 견적 담당 · 내 정보 등록 */
 function openProfile(){
-  const P=getProfile()||{org:"에스텍 그룹"}; let photo=P.photo||"";
+  const P=getProfile()||(window.STEC_MEFILL||(x=>x))({org:"에스텍 그룹"}); let photo=P.photo||"";
   const DEF=IMG.cube||AVATAR, MSG0="사진을 넣지 않으면 에스텍 로고가 보입니다. 가운데를 정사각형으로 잘라 저장합니다.";
   const ov=document.createElement("div"); ov.className="qr-ov pf-ov";
   const inp=(id,label,val,o={})=>`<label class="${o.w2?"w2":""}">${o.req?`<span>${label} <em>*</em></span>`:label}<input id="${id}" value="${esc(val||"")}" ${o.type?`type="${o.type}"`:""} ${o.im?`inputmode="${o.im}"`:""} ${o.ac?`autocomplete="${o.ac}"`:""} maxlength="${o.max||20}" placeholder="${esc(o.ph||"")}" ${o.req?"required":""}></label>`;
@@ -2725,7 +2725,7 @@ function renderDocs(R){
     ${docHead("견 적 서","QUOTATION")}
     <div class="q-grid">
       <section class="q-to">
-        <div class="q-client">${esc(m.client||"(사업장 명칭)")}<small>貴中</small></div>
+        <div class="q-client">${esc(recvName(m)||"(사업장 명칭)")}<small>貴中</small></div>
         <dl class="q-dl">
           <dt>용 역 명</dt><dd>${esc(m.svc)}</dd>
           <dt>용역기간</dt><dd>${fmtD(m.from)} ~ ${fmtD(m.to)} (${R.contractMonths}개월)</dd>
@@ -4528,7 +4528,7 @@ async function buildCover(wb, R, crew, m, S, logoId, logo, prev){
   let r=10+heroRows-1;
   r+=1;   // (표지에는 투입 인력 그림을 넣지 않음 — 2. 견적서에 크게 표시)
   // 견적 요약 표
-  const info=[["수   신",`${m.client||""} 貴中`],["용 역 명",m.svc||""],["용역기간",`${fmtD(m.from)} ~ ${fmtD(m.to)} (${R.contractMonths}개월)`],
+  const info=[["수   신",`${recvName(m)} 貴中`],["용 역 명",m.svc||""],["용역기간",`${fmtD(m.from)} ~ ${fmtD(m.to)} (${R.contractMonths}개월)`],
     ["견적금액",`월 ${won(R.monthAll)}원 (VAT 별도)  ·  ${R.heads}명`],
     ...(prev?[["전년 대비",`${prev.Y}년 월 ${won(prev.R.monthAll)}원 → ${m.year}년 월 ${won(R.monthAll)}원 (${R.monthAll>=prev.R.monthAll?"▲":"▼"} ${Math.abs((R.monthAll/prev.R.monthAll-1)*100).toFixed(1)}%)`]]:[]),
     ["견적기준",`${m.year}년 최저임금 ${won(S.minWage)}원 · 4대보험 법정요율`]];
@@ -4589,7 +4589,7 @@ async function buildQuoteSheet(wb, sheetName, R, qr, crew, Y, m, S, prevCol, log
   ws.columns=CW.map(w=>({width:w}));
   xHeader(ws,wb,logoId,"견   적   서",enLabel,NC,logoBig,30);
   let row=7;
-  ws.mergeCells(`A${row}:E${row}`); const cl=ws.getCell(`A${row}`); cl.value={richText:[{text:(m.client||"(사업장 명칭)")+"  ",font:xFont({size:15,bold:true})},{text:"貴中",font:xFont({size:11,color:{argb:XC.muted}})}]}; cl.border={bottom:{style:"medium",color:{argb:"FF111111"}}}; ws.getRow(row).height=26;
+  ws.mergeCells(`A${row}:E${row}`); const cl=ws.getCell(`A${row}`); cl.value={richText:[{text:(recvName(m)||"(사업장 명칭)")+"  ",font:xFont({size:15,bold:true})},{text:"貴中",font:xFont({size:11,color:{argb:XC.muted}})}]}; cl.border={bottom:{style:"medium",color:{argb:"FF111111"}}}; ws.getRow(row).height=26;
   const leftInfo=[["용 역 명",m.svc],["용역기간",`${fmtD(m.from)} ~ ${fmtD(m.to)} (${R.contractMonths}개월)`],["유효기간",m.valid],["사 업 장",m.addr||""],["","귀사의 무궁한 발전을 기원하며, 아래와 같이 견적합니다."]];
   const sup=[["등록번호",regNo(S),"",""],["상 호",S.coName,"대 표",S.coCeo+"  (인)"],["주 소",S.coAddr,"",""],["업 태",S.coType,"종 목",S.coItem],["허가·신고",S.coLic,"",""],["담 당",S.coBranch+(S.coPerson?` · ${personLine(S)}`:""),"",""]];
   sup.forEach((s,i)=>{ const r=row+i; const rw=ws.getRow(r); rw.height=s[0]==="업 태"?28:19;
@@ -4736,6 +4736,17 @@ const BD_DESC={
 };
 const PRICE_RND=["down3","up3","down2","none","round3"];
 /* 제목에 붙일 업종 이름 — ‘미화(위생관리)용역 도급업무’ → ‘미화(위생관리)용역 ’ */
+/* 제출처(○○ 貴中) 이름 — 사업장 명칭에 붙은 연도·괄호·「제안」「견적」「운영원가」 같은 설명 글자를 빼고 사업장(고객사) 이름만 · Rat Rae Choi */
+const RECV_DROP=/^(제안|제안서|견적|견적서|갱신|재계약|계약|신규|용역|용역비|도급|도급비|통합도급|통합|운영|운영원가|원가|산출|산출내역|산출내역서|내역|검토|안|건|보안|경비|미화|청소|주차|시설|시설관리|특수|특수직군|기타|인력|단기|인원|운영안|견적안|제안용)$/;
+function recvName(v){
+  const raw=String((v&&typeof v==="object")?(v.client||""):(v||"")).trim(); if(!raw) return "";
+  let t=raw.replace(/[(\[（【][^)\]）】]*[)\]）】]/g," ").replace(/[_]+/g," ");
+  const tok=t.split(/\s+/).filter(Boolean).filter(w=>!/^(20\d{2}|\d{2})(년|년도)?$/.test(w));
+  while(tok.length>1 && RECV_DROP.test(tok[tok.length-1])) tok.pop();
+  while(tok.length>1 && RECV_DROP.test(tok[0])) tok.shift();
+  const out=tok.filter((w,i)=>!(i>0 && RECV_DROP.test(w) && /^(제안|제안서|견적|견적서|운영원가|원가|통합도급|도급|산출내역서|산출내역|갱신|재계약)$/.test(w))).join(" ").trim();
+  return out||raw;
+}
 function svcKind(svc){ const m=String(svc||"").match(/^(.*?용역)/); return m && m[1].length<=20 ? m[1]+" " : ""; }
 async function buildBdSheet(wb, sheetName, R, Y, m, S, logoId, logoSm, tab, opt={}){
   const nc=R.rows.length, lastC=2+nc+3+1; // +산출근거 열

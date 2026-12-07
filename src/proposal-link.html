@@ -32,7 +32,7 @@
     if (!st || !st.roles || typeof calcAll !== 'function') throw new Error('견적 화면을 찾지 못했습니다.');
     if (!st.roles.length) throw new Error('인력 구성이 비어 있습니다. 직종·직책을 먼저 넣으세요.');
     const R = calcAll(st), m = st.meta || {};
-    return { src: 'stqs', id: 'stqs-' + hid((m.client || '') + '|' + m.year + '|' + (m.siteId || '')), title: `${m.client || '이름없음'} · ${m.year || ''}`, client: m.client || '', addr: m.addr || '', svc: m.svc || '',
+    return { src: 'stqs', id: 'stqs-' + hid((m.client || '') + '|' + m.year + '|' + (m.siteId || '')), title: `${m.client || '이름없음'} · ${m.year || ''}`, client: (typeof recvName === 'function' ? recvName(m) : m.client) || '', addr: m.addr || '', svc: m.svc || '',
       year: m.year, mode: m.mode, branch: m.branch, grpCo: m.grpCo, period: { from: m.from || '', to: m.to || '', months: R.contractMonths },
       heads: R.heads, monthly: r0(R.monthAll), vat: r0(R.vat), yearly: r0(R.yearAll), unit: '월',
       rows: R.rows.map(({ r, L }) => ({ job: (CATS[r.cat] || {}).label || r.cat, title: typeof roleLabel === 'function' ? roleLabel(r) : (r.rank || ''), count: +r.count || 0, shift: typeof shiftLabel === 'function' ? shiftLabel(r) : (r.shift || ''), unit: r0(L.price), amount: r0(L.monthTotal) })),
