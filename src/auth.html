@@ -414,15 +414,31 @@ function hookStore(){
   SP.removeItem=function(k){ const r=oDel.call(this,k); touched(this,k); return r; };
   SP.setItem.__stqs=true;
 }
+let LIVE_ON=false, LIVE_BUSY=false, LIVE_AT=0;   /* v3 연동: 다른 기기에서 바뀐 내용을 열려 있는 화면에도 불러옴 */
+function liveSync(){ if(LIVE_ON) return; LIVE_ON=true;
+  const run=async(force)=>{ if(!PROFILE||!SB||LIVE_BUSY||document.hidden) return; if(!force && Date.now()-LIVE_AT<15000) return; LIVE_BUSY=true; LIVE_AT=Date.now();
+    try{ for(const k of Object.keys(pushTimers)){ if(pushTimers[k]){ clearTimeout(pushTimers[k]); pushTimers[k]=null; await pushKey(k); } } await syncPull(false,true); }catch(e){} LIVE_BUSY=false; };
+  setInterval(()=>run(false), 60000);
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden) setTimeout(()=>run(true),500); });
+  window.addEventListener('online',()=>setTimeout(()=>run(true),1000));
+  window.addEventListener('focus',()=>setTimeout(()=>run(false),500));
+  window.addEventListener('pagehide',()=>{ for(const k of Object.keys(pushTimers)){ if(pushTimers[k]){ clearTimeout(pushTimers[k]); pushTimers[k]=null; pushKey(k); } } });
+}
+function syncBusy(){ const a=document.activeElement; return !!(a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)); }
+function syncBanner(){ if(document.getElementById('stecSyncBn')) return; const d=document.createElement('div'); d.id='stecSyncBn';
+  d.setAttribute('style','position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:2147482000;background:#0b5;color:#fff;font:700 13px/1.4 system-ui,sans-serif;padding:10px 14px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);display:flex;gap:10px;align-items:center');
+  d.innerHTML='🔄 다른 기기에서 바뀐 내용이 있습니다 <button style="border:0;border-radius:8px;padding:5px 10px;font-weight:800;cursor:pointer">불러오기</button>';
+  d.querySelector('button').onclick=()=>location.reload(); document.body.appendChild(d); }
 function schedulePush(k){ if(!PROFILE||!SB) return; clearTimeout(pushTimers[k]); pushTimers[k]=setTimeout(()=>pushKey(k),1500); }
 async function pushKey(k){
   if(!PROFILE||!SB) return;
   const v=lsGet(k);   /* 저장된 글자 그대로 올림(JSON·일반 글자 모두) — null 이면 삭제로 동기화 */
   const {data,error}=await SB.rpc('sync_push',{p_k:k,p_v:v,p_device:deviceId()});
   if(!error){ setMeta(k,data); syncState='동기화 '+fmtDT(new Date()).slice(11); renderAcct(); }
-  else { syncState='동기화 대기'; renderAcct(); }
+  else { syncState='동기화 대기 — '+String(error.message||'').slice(0,40); renderAcct(); clearTimeout(pushTimers[k]); pushTimers[k]=setTimeout(()=>pushKey(k), 30000); }   /* 실패하면 30초 뒤 다시 */
 }
-async function syncPull(isLogin){
+async function syncPull(isLogin, live){
+  liveSync();
   const {data,error}=await SB.rpc('sync_pull'); if(error||!Array.isArray(data)) return;
   const cloud={}; data.forEach(r=>cloud[r.k]=r);
   let changed=false;
@@ -443,6 +459,7 @@ async function syncPull(isLogin){
   applying=false;
   for(const k of SYNC_KEYS){ const c=cloud[k]; if(lsGet(k)!=null && (!c || Date.parse(meta()[k]||0)>Date.parse(c.updated_at))) await pushKey(k); }
   syncState='동기화 '+fmtDT(new Date()).slice(11); renderAcct();
+  if(changed && live){ if(syncBusy() || document.querySelector('.modal.show,.modal.on,#agPop:not(.hidden),.pop.show')) syncBanner(); else { try{ window.toast && toast('다른 기기의 기록을 불러왔습니다'); }catch(e){} setTimeout(()=>location.reload(),400); } return; }
   if(changed && !sessionStorage.getItem(LS.reloaded)){
     sessionStorage.setItem(LS.reloaded,'1');
     tip('다른 기기의 기록을 불러왔습니다'); setTimeout(()=>location.reload(),400);
